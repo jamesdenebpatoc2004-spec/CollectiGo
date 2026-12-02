@@ -25,12 +25,11 @@ Future<void> main() async {
     _firebaseProjectId,
     _firebaseSenderId,
   ];
-  final hasAnyFirebaseConfig = firebaseValues.any((value) => value.isNotEmpty);
   final hasCompleteFirebaseConfig = firebaseValues.every(
     (value) => value.isNotEmpty,
   );
 
-  if (hasAnyFirebaseConfig && !hasCompleteFirebaseConfig) {
+  if (!hasCompleteFirebaseConfig) {
     throw StateError(
       'Firebase configuration is incomplete. Set FIREBASE_API_KEY, '
       'FIREBASE_APP_ID, FIREBASE_PROJECT_ID, and '
@@ -38,24 +37,19 @@ Future<void> main() async {
     );
   }
 
-  final TradeRepository repository;
-  if (hasCompleteFirebaseConfig) {
-    await Firebase.initializeApp(
-      options: FirebaseOptions(
-        apiKey: _firebaseApiKey,
-        appId: _firebaseAppId,
-        projectId: _firebaseProjectId,
-        messagingSenderId: _firebaseSenderId,
-        authDomain: _firebaseAuthDomain.isEmpty ? null : _firebaseAuthDomain,
-        storageBucket: _firebaseStorageBucket.isEmpty
-            ? null
-            : _firebaseStorageBucket,
-      ),
-    );
-    repository = FirestoreTradeRepository(FirebaseFirestore.instance);
-  } else {
-    repository = DemoTradeRepository();
-  }
+  await Firebase.initializeApp(
+    options: FirebaseOptions(
+      apiKey: _firebaseApiKey,
+      appId: _firebaseAppId,
+      projectId: _firebaseProjectId,
+      messagingSenderId: _firebaseSenderId,
+      authDomain: _firebaseAuthDomain.isEmpty ? null : _firebaseAuthDomain,
+      storageBucket: _firebaseStorageBucket.isEmpty
+          ? null
+          : _firebaseStorageBucket,
+    ),
+  );
 
+  final repository = FirestoreTradeRepository(FirebaseFirestore.instance);
   runApp(MyApp(repository: repository));
 }
