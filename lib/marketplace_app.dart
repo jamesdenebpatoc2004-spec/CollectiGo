@@ -8,8 +8,7 @@ const _paper = Color(0xFFF6F5F0);
 const _green = Color(0xFF287457);
 
 class MyApp extends StatelessWidget {
-  MyApp({super.key, TradeRepository? repository})
-    : repository = repository ?? DemoTradeRepository();
+  const MyApp({super.key, required this.repository});
 
   final TradeRepository repository;
 
@@ -96,7 +95,7 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
       await _loadData();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Your changes have been saved.')),
+          const SnackBar(content: Text('Saved')),
         );
       }
     } on FirebaseException catch (error) {
@@ -146,9 +145,7 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
                   ),
                 ),
                 Text(
-                  widget.repository.isDemo
-                      ? 'DEMO TRADING FLOOR'
-                      : 'COMMUNITY MARKETPLACE',
+                  'Community listings',
                   style: TextStyle(
                     color: _ink.withValues(alpha: 0.52),
                     fontSize: 9,
@@ -234,8 +231,8 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
     final requests = _requests.where((request) => !request.isIncoming).toList();
     return _RequestListPage(
       requests: requests,
-      emptyTitle: 'No requests sent yet',
-      emptyMessage: 'Find a card you love and propose your first trade.',
+      emptyTitle: 'Nothing sent yet',
+      emptyMessage: 'Browse a listing and send an offer when you find a match.',
       onAction: _updateStatus,
     );
   }
@@ -460,7 +457,7 @@ class _OfferDialogState extends State<_OfferDialog> {
             final value = _controller.text.trim();
             if (value.isNotEmpty) Navigator.pop(context, value);
           },
-          child: const Text('Send request'),
+          child: const Text('Submit offer'),
         ),
       ],
     );
@@ -599,10 +596,10 @@ class _ExplorePageState extends State<_ExplorePage> {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
           const Text(
-            'Trade your way to\nyour next great pull.',
+            'Find your next trade.',
             style: TextStyle(
               color: _ink,
-              fontSize: 30,
+              fontSize: 28,
               height: 1.08,
               fontWeight: FontWeight.w900,
               letterSpacing: -0.8,
@@ -610,7 +607,7 @@ class _ExplorePageState extends State<_ExplorePage> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Discover cards from collectors and local game stores.',
+            'Cards from nearby collectors and game shops.',
             style: TextStyle(color: Color(0xFF68736D), fontSize: 14),
           ),
           const SizedBox(height: 20),
@@ -618,7 +615,7 @@ class _ExplorePageState extends State<_ExplorePage> {
             controller: _searchController,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              hintText: 'Search cards, sets, or stores',
+              hintText: 'Search name, set or seller',
               prefixIcon: const Icon(Icons.search_rounded),
               filled: true,
               fillColor: Colors.white,
@@ -637,7 +634,7 @@ class _ExplorePageState extends State<_ExplorePage> {
             }),
           ),
           const SizedBox(height: 25),
-          const _SectionHeader(title: 'Browse the floor', trailing: 'See all'),
+          const _SectionHeader(title: 'Available cards', trailing: ''),
           const SizedBox(height: 12),
           SizedBox(
             height: 38,
@@ -672,8 +669,8 @@ class _ExplorePageState extends State<_ExplorePage> {
           if (filteredCards.isEmpty)
             const _EmptyState(
               icon: Icons.search_off_rounded,
-              title: 'No cards found',
-              message: 'Try a different search or category.',
+              title: 'No matches',
+              message: 'Try a different name or category.',
             )
           else
             _CardGrid(
@@ -683,8 +680,8 @@ class _ExplorePageState extends State<_ExplorePage> {
             ),
           const SizedBox(height: 20),
           const _SectionHeader(
-            title: 'Collectors are trading',
-            trailing: 'Community',
+            title: 'Community board',
+            trailing: '',
           ),
           const SizedBox(height: 12),
           const _CommunityNote(),
@@ -727,7 +724,7 @@ class _StorefrontBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "THIS WEEK'S STOREFRONT",
+                    'SHOP OF THE WEEK',
                     style: TextStyle(
                       color: Color(0xFFC9D8CF),
                       fontSize: 9,
@@ -1069,7 +1066,7 @@ class _CommunityNote extends StatelessWidget {
           SizedBox(width: 12),
           Expanded(
             child: Text(
-              'A collector-first marketplace. Every trade starts with a clear offer and ends with both sides in control.',
+              'Agree on the offer and arrange delivery before exchanging cards or payment.',
               style: TextStyle(
                 color: _ink,
                 height: 1.35,
@@ -1316,7 +1313,7 @@ class _InventoryPage extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Keep track of cards you can trade.',
+                    'Cards you have and are willing to trade.',
                     style: TextStyle(color: Colors.black54, fontSize: 12),
                   ),
                 ],

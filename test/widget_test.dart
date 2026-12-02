@@ -3,9 +3,70 @@ import 'package:collectigo/marketplace_app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class TestTradeRepository implements TradeRepository {
+  final List<TradeCard> cards = [
+    const TradeCard(
+      id: 'skybound-dragon',
+      name: 'Skybound Dragon',
+      setName: 'Legends of the Rift',
+      rarity: 'Ultra rare',
+      price: 42,
+      category: 'Creature',
+      seller: 'Cardboard Castle',
+    ),
+    const TradeCard(
+      id: 'verdant-guardian',
+      name: 'Verdant Guardian',
+      setName: 'Wildwood Rising',
+      rarity: 'Promo',
+      price: 24,
+      category: 'Creature',
+      seller: 'You',
+      isOwned: true,
+    ),
+  ];
+
+  final List<TradeRequest> requests = [
+    TradeRequest(
+      id: 'incoming-1',
+      cardName: 'Verdant Guardian',
+      setName: 'Wildwood Rising',
+      offeredItem: 'Moonlit Mage',
+      requester: 'Riley T.',
+      owner: 'You',
+      isIncoming: true,
+      status: TradeStatus.pending,
+      createdAt: DateTime.now(),
+    ),
+  ];
+
+  @override
+  Future<List<TradeCard>> loadCards() async => List.unmodifiable(cards);
+
+  @override
+  Future<List<TradeRequest>> loadRequests() async =>
+      List.unmodifiable(requests);
+
+  @override
+  Future<void> submitRequest(TradeRequest request) async {
+    requests.insert(0, request);
+  }
+
+  @override
+  Future<void> updateRequestStatus(String id, TradeStatus status) async {
+    final index = requests.indexWhere((request) => request.id == id);
+    requests[index] = requests[index].copyWith(status: status);
+  }
+
+  @override
+  Future<void> addListing(TradeCard card) async {
+    cards.insert(0, card);
+  }
+}
+
 void main() {
   testWidgets('marketplace can submit a trade request', (tester) async {
-    await tester.pumpWidget(MyApp(repository: DemoTradeRepository()));
+    await tester.pumpWidget(MyApp(repository: TestTradeRepository()));
     await tester.pumpAndSettle();
 
     await tester.drag(find.byType(ListView).first, const Offset(0, -700));
@@ -17,16 +78,16 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).last, 'Moonlit Mage');
-    await tester.tap(find.text('Send request'));
+    await tester.tap(find.text('Submit offer'));
     await tester.pumpAndSettle();
 
     expect(find.text('MY REQUESTS'), findsOneWidget);
-    expect(find.text('Skybound Dragon'), findsNWidgets(2));
+    expect(find.text('Skybound Dragon'), findsOneWidget);
     expect(find.text('Moonlit Mage'), findsOneWidget);
   });
 
   testWidgets('inbox can accept an incoming request', (tester) async {
-    await tester.pumpWidget(MyApp(repository: DemoTradeRepository()));
+    await tester.pumpWidget(MyApp(repository: TestTradeRepository()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Inbox').last);
     await tester.pumpAndSettle();
@@ -43,7 +104,7 @@ void main() {
   });
 
   testWidgets('inventory can add a card', (tester) async {
-    await tester.pumpWidget(MyApp(repository: DemoTradeRepository()));
+    await tester.pumpWidget(MyApp(repository: TestTradeRepository()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Inventory').last);
     await tester.pumpAndSettle();

@@ -126,8 +126,6 @@ class TradeRequest {
 }
 
 abstract interface class TradeRepository {
-  bool get isDemo;
-
   Future<List<TradeCard>> loadCards();
 
   Future<List<TradeRequest>> loadRequests();
@@ -139,166 +137,17 @@ abstract interface class TradeRepository {
   Future<void> addListing(TradeCard card);
 }
 
-const demoCards = [
-  TradeCard(
-    id: 'skybound-dragon',
-    name: 'Skybound Dragon',
-    setName: 'Legends of the Rift',
-    rarity: 'Ultra rare',
-    price: 42,
-    category: 'Creature',
-    seller: 'Cardboard Castle',
-  ),
-  TradeCard(
-    id: 'moonlit-mage',
-    name: 'Moonlit Mage',
-    setName: 'Astral Archives',
-    rarity: 'Rare',
-    price: 18.5,
-    category: 'Spell',
-    seller: 'Meeple Market',
-  ),
-  TradeCard(
-    id: 'verdant-guardian',
-    name: 'Verdant Guardian',
-    setName: 'Wildwood Rising',
-    rarity: 'Promo',
-    price: 24,
-    category: 'Creature',
-    seller: 'You',
-    isOwned: true,
-  ),
-  TradeCard(
-    id: 'ancient-relic',
-    name: 'Ancient Relic',
-    setName: 'Lost Kingdoms',
-    rarity: 'Rare',
-    price: 12,
-    category: 'Relic',
-    seller: 'Top Deck Trading',
-  ),
-  TradeCard(
-    id: 'ember-fox',
-    name: 'Ember Fox',
-    setName: 'Legends of the Rift',
-    rarity: 'Uncommon',
-    price: 8.5,
-    category: 'Creature',
-    seller: 'Cardboard Castle',
-  ),
-  TradeCard(
-    id: 'tidal-leviathan',
-    name: 'Tidal Leviathan',
-    setName: 'Deep Current',
-    rarity: 'Mythic',
-    price: 36,
-    category: 'Creature',
-    seller: 'Blue Mana Games',
-  ),
-];
-
-class DemoTradeRepository implements TradeRepository {
-  final List<TradeCard> _cards = [...demoCards];
-  final List<TradeRequest> _requests = [
-    TradeRequest(
-      id: 'incoming-1',
-      cardName: 'Verdant Guardian',
-      setName: 'Wildwood Rising',
-      offeredItem: 'Moonlit Mage',
-      requester: 'Riley T.',
-      owner: 'You',
-      isIncoming: true,
-      status: TradeStatus.pending,
-      createdAt: DateTime.now().subtract(const Duration(hours: 2)),
-    ),
-    TradeRequest(
-      id: 'outgoing-1',
-      cardName: 'Skybound Dragon',
-      setName: 'Legends of the Rift',
-      offeredItem: 'Ancient Relic + \$5',
-      requester: 'You',
-      owner: 'Paper Lantern Cards',
-      isIncoming: false,
-      status: TradeStatus.pending,
-      createdAt: DateTime.now().subtract(const Duration(days: 1)),
-    ),
-  ];
-
-  @override
-  bool get isDemo => true;
-
-  @override
-  Future<List<TradeCard>> loadCards() async => List.unmodifiable(_cards);
-
-  @override
-  Future<List<TradeRequest>> loadRequests() async =>
-      List.unmodifiable(_requests);
-
-  @override
-  Future<void> submitRequest(TradeRequest request) async {
-    _requests.insert(
-      0,
-      TradeRequest(
-        id: 'request-${DateTime.now().microsecondsSinceEpoch}',
-        cardName: request.cardName,
-        setName: request.setName,
-        offeredItem: request.offeredItem,
-        requester: request.requester,
-        owner: request.owner,
-        isIncoming: false,
-        status: TradeStatus.pending,
-        createdAt: DateTime.now(),
-      ),
-    );
-  }
-
-  @override
-  Future<void> updateRequestStatus(String id, TradeStatus status) async {
-    final index = _requests.indexWhere((request) => request.id == id);
-    if (index == -1) {
-      throw StateError('Trade request $id was not found.');
-    }
-    _requests[index] = _requests[index].copyWith(status: status);
-  }
-
-  @override
-  Future<void> addListing(TradeCard card) async {
-    _cards.insert(
-      0,
-      TradeCard(
-        id: 'listing-${DateTime.now().microsecondsSinceEpoch}',
-        name: card.name,
-        setName: card.setName,
-        rarity: card.rarity,
-        price: card.price,
-        category: card.category,
-        seller: 'You',
-        isOwned: true,
-        isPublished: true,
-      ),
-    );
-  }
-}
-
 class FirestoreTradeRepository implements TradeRepository {
   FirestoreTradeRepository(this._firestore);
 
   final FirebaseFirestore _firestore;
 
   @override
-  bool get isDemo => false;
-
-  @override
   Future<List<TradeCard>> loadCards() async {
     final snapshot = await _firestore.collection('cards').get();
-    final storedCards = snapshot.docs
+    return snapshot.docs
         .map((doc) => TradeCard.fromMap(doc.id, doc.data()))
         .toList();
-    final storedIds = storedCards.map((card) => card.id).toSet();
-    return [
-      ...storedCards,
-      ...demoCards.where((card) => !storedIds.contains(card.id)),
-    ];
   }
 
   @override
