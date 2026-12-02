@@ -1,3 +1,3 @@
-# Collectigo
+# CollectiGo
 
-Collectigo is a &lt;write plot summary here lol&gt;
+CollectiGo is a TCG card trading and delivery app designed to be a safer and more reliable delivery service for TCG cards.
