@@ -60,6 +60,19 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
   List<TradeCard> _cards = [];
   List<TradeRequest> _requests = [];
 
+  // Demo accounts: pick who you are from the avatar menu in the app bar.
+  // Names must match the `seller` / `requester` / `owner` values in Firestore.
+  static const _accounts = [
+    'You',
+    'Cardboard Castle',
+    'Meeple Market',
+    'Top Deck Trading',
+    'Blue Mana Games',
+  ];
+  String _currentUser = _accounts.first;
+
+  bool _owns(TradeCard card) => card.seller == _currentUser;
+
   @override
   void initState() {
     super.initState();
@@ -80,11 +93,12 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
         _requests = requests;
         _isLoading = false;
       });
-    } on FirebaseException catch (error) {
+    } catch (error) {
       if (!mounted) return;
       setState(() {
-        _loadError =
-            error.message ?? 'Firestore could not load marketplace data.';
+        _loadError = error is FirebaseException
+            ? (error.message ?? 'Firestore could not load marketplace data.')
+            : 'Could not load data: $error';
         _isLoading = false;
       });
     }
@@ -99,12 +113,14 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
           const SnackBar(content: Text('Your changes have been saved.')),
         );
       }
-    } on FirebaseException catch (error) {
+    } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            error.message ?? 'Firestore could not save your changes.',
+            error is FirebaseException
+                ? (error.message ?? 'Firestore could not save your changes.')
+                : 'Could not save your changes: $error',
           ),
         ),
       );
@@ -146,9 +162,7 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
                   ),
                 ),
                 Text(
-                  widget.repository.isDemo
-                      ? 'DEMO TRADING FLOOR'
-                      : 'COMMUNITY MARKETPLACE',
+                  '${widget.repository.isDemo ? 'DEMO' : 'LIVE'}  -  VIEWING AS ${_currentUser.toUpperCase()}',
                   style: TextStyle(
                     color: _ink.withValues(alpha: 0.52),
                     fontSize: 9,
@@ -166,14 +180,32 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
             onPressed: () => setState(() => _selectedTab = 3),
             icon: const Icon(Icons.notifications_none_rounded),
           ),
-          const Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: CircleAvatar(
-              radius: 17,
-              backgroundColor: Color(0xFFE7D8BF),
-              child: Text(
-                'A',
-                style: TextStyle(color: _ink, fontWeight: FontWeight.w800),
+          PopupMenuButton<String>(
+            tooltip: 'Switch demo account',
+            onSelected: (user) {
+              setState(() => _currentUser = user);
+              _loadData();
+            },
+            itemBuilder: (context) => [
+              for (final account in _accounts)
+                CheckedPopupMenuItem<String>(
+                  value: account,
+                  checked: account == _currentUser,
+                  child: Text(account),
+                ),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: CircleAvatar(
+                radius: 17,
+                backgroundColor: const Color(0xFFE7D8BF),
+                child: Text(
+                  _currentUser[0].toUpperCase(),
+                  style: const TextStyle(
+                    color: _ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
             ),
           ),
@@ -224,6 +256,7 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
   Widget _explorePage() {
     return _ExplorePage(
       cards: _cards,
+      currentUser: _currentUser,
       onCardTap: _showCardDetails,
       onProposeTrade: _proposeTrade,
       onRefresh: _loadData,
@@ -231,7 +264,7 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
   }
 
   Widget _requestsPage() {
-    final requests = _requests.where((request) => !request.isIncoming).toList();
+    final requests = _requests.where((request) => request.requester == _currentUser).toList();
     return _RequestListPage(
       requests: requests,
       emptyTitle: 'No requests sent yet',
@@ -241,16 +274,17 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
   }
 
   Widget _inventoryPage() {
-    final ownedCards = _cards.where((card) => card.isOwned).toList();
+    final ownedCards = _cards.where(_owns).toList();
     return _InventoryPage(
       cards: ownedCards,
+      currentUser: _currentUser,
       onAddListing: _addListing,
       onCardTap: _showCardDetails,
     );
   }
 
   Widget _inboxPage() {
-    final requests = _requests.where((request) => request.isIncoming).toList();
+    final requests = _requests.where((request) => request.owner == _currentUser).toList();
     return _RequestListPage(
       requests: requests,
       emptyTitle: 'Your inbox is quiet',
@@ -343,7 +377,7 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: card.isOwned
+                  onPressed: _owns(card)
                       ? null
                       : () {
                           Navigator.pop(sheetContext);
@@ -351,7 +385,7 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
                         },
                   icon: const Icon(Icons.swap_horiz_rounded),
                   label: Text(
-                    card.isOwned ? 'In your collection' : 'Propose a trade',
+                    _owns(card) ? 'In your collection' : 'Propose a trade',
                   ),
                 ),
               ),
@@ -373,7 +407,7 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
           cardName: card.name,
           setName: card.setName,
           offeredItem: offeredItem,
-          requester: 'You',
+          requester: _currentUser,
           owner: card.seller,
           isIncoming: false,
           status: TradeStatus.pending,
@@ -406,7 +440,7 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
   Future<TradeCard?> _showListingDialog() async {
     return showDialog<TradeCard>(
       context: context,
-      builder: (_) => const _AddListingDialog(),
+      builder: (_) => _AddListingDialog(seller: _currentUser),
     );
   }
 }
@@ -468,7 +502,9 @@ class _OfferDialogState extends State<_OfferDialog> {
 }
 
 class _AddListingDialog extends StatefulWidget {
-  const _AddListingDialog();
+  const _AddListingDialog({required this.seller});
+
+  final String seller;
 
   @override
   State<_AddListingDialog> createState() => _AddListingDialogState();
@@ -501,7 +537,7 @@ class _AddListingDialogState extends State<_AddListingDialog> {
         rarity: 'Uncommon',
         price: price,
         category: 'Creature',
-        seller: 'You',
+        seller: widget.seller,
         isOwned: true,
         isPublished: true,
       ),
@@ -554,9 +590,11 @@ class _ExplorePage extends StatefulWidget {
     required this.onCardTap,
     required this.onProposeTrade,
     required this.onRefresh,
+    required this.currentUser,
   });
 
   final List<TradeCard> cards;
+  final String currentUser;
   final ValueChanged<TradeCard> onCardTap;
   final ValueChanged<TradeCard> onProposeTrade;
   final Future<void> Function() onRefresh;
@@ -590,7 +628,7 @@ class _ExplorePageState extends State<_ExplorePage> {
           card.seller.toLowerCase().contains(query);
       return categoryMatches &&
           queryMatches &&
-          (!card.isOwned || card.isPublished);
+          (card.seller != widget.currentUser || card.isPublished);
     }).toList();
 
     return RefreshIndicator(
@@ -678,6 +716,7 @@ class _ExplorePageState extends State<_ExplorePage> {
           else
             _CardGrid(
               cards: filteredCards,
+              currentUser: widget.currentUser,
               onCardTap: widget.onCardTap,
               onProposeTrade: widget.onProposeTrade,
             ),
@@ -762,11 +801,13 @@ class _StorefrontBanner extends StatelessWidget {
 class _CardGrid extends StatelessWidget {
   const _CardGrid({
     required this.cards,
+    required this.currentUser,
     required this.onCardTap,
     required this.onProposeTrade,
   });
 
   final List<TradeCard> cards;
+  final String currentUser;
   final ValueChanged<TradeCard> onCardTap;
   final ValueChanged<TradeCard> onProposeTrade;
 
@@ -776,8 +817,8 @@ class _CardGrid extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: cards.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 220,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
         childAspectRatio: 0.68,
@@ -786,6 +827,7 @@ class _CardGrid extends StatelessWidget {
         final card = cards[index];
         return _CardTile(
           card: card,
+          canTrade: card.seller != currentUser,
           onTap: () => onCardTap(card),
           onProposeTrade: () => onProposeTrade(card),
         );
@@ -797,11 +839,13 @@ class _CardGrid extends StatelessWidget {
 class _CardTile extends StatelessWidget {
   const _CardTile({
     required this.card,
+    required this.canTrade,
     required this.onTap,
     required this.onProposeTrade,
   });
 
   final TradeCard card;
+  final bool canTrade;
   final VoidCallback onTap;
   final VoidCallback onProposeTrade;
 
@@ -829,7 +873,7 @@ class _CardTile extends StatelessWidget {
                       left: 8,
                       child: _RarityPill(label: card.rarity),
                     ),
-                    if (!card.isOwned)
+                    if (canTrade)
                       Positioned(
                         right: 7,
                         bottom: 7,
@@ -1288,11 +1332,13 @@ class _StatusPill extends StatelessWidget {
 class _InventoryPage extends StatelessWidget {
   const _InventoryPage({
     required this.cards,
+    required this.currentUser,
     required this.onAddListing,
     required this.onCardTap,
   });
 
   final List<TradeCard> cards;
+  final String currentUser;
   final VoidCallback onAddListing;
   final ValueChanged<TradeCard> onCardTap;
 
@@ -1364,7 +1410,12 @@ class _InventoryPage extends StatelessWidget {
             message: 'Add a card to start building your trade inventory.',
           )
         else
-          _CardGrid(cards: cards, onCardTap: onCardTap, onProposeTrade: (_) {}),
+          _CardGrid(
+            cards: cards,
+            currentUser: currentUser,
+            onCardTap: onCardTap,
+            onProposeTrade: (_) {},
+          ),
       ],
     );
   }

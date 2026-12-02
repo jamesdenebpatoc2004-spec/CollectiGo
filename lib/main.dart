@@ -53,8 +53,10 @@ Future<void> main() async {
       ),
     );
     repository = FirestoreTradeRepository(FirebaseFirestore.instance);
+    debugPrint('✅ Using FIRESTORE repository (project: $_firebaseProjectId)');
   } else {
     repository = DemoTradeRepository();
+    debugPrint('⚠️ Using DEMO repository (no Firebase config provided)');
   }
 
   runApp(MyApp(repository: repository));
