@@ -12,7 +12,7 @@ class TestTradeRepository implements TradeRepository {
       rarity: 'Ultra rare',
       price: 42,
       category: 'Creature',
-      seller: 'Cardboard Castle',
+      seller: 'Morgan K.',
     ),
     const TradeCard(
       id: 'verdant-guardian',

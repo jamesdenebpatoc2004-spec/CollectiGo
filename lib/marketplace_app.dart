@@ -194,8 +194,8 @@ class _MarketplaceHomeState extends State<MarketplaceHome> {
         onDestinationSelected: (index) => setState(() => _selectedTab = index),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront_rounded),
+            icon: Icon(Icons.grid_view_outlined),
+            selectedIcon: Icon(Icons.grid_view_rounded),
             label: 'Explore',
           ),
           NavigationDestination(
@@ -607,7 +607,7 @@ class _ExplorePageState extends State<_ExplorePage> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Cards from nearby collectors and game shops.',
+            'Cards listed directly by other collectors.',
             style: TextStyle(color: Color(0xFF68736D), fontSize: 14),
           ),
           const SizedBox(height: 20),
@@ -626,14 +626,7 @@ class _ExplorePageState extends State<_ExplorePage> {
               ),
             ),
           ),
-          const SizedBox(height: 18),
-          _StorefrontBanner(
-            onTap: () => setState(() {
-              _category = 'All cards';
-              _searchController.text = 'Cardboard Castle';
-            }),
-          ),
-          const SizedBox(height: 25),
+          const SizedBox(height: 20),
           const _SectionHeader(title: 'Available cards', trailing: ''),
           const SizedBox(height: 12),
           SizedBox(
@@ -686,71 +679,6 @@ class _ExplorePageState extends State<_ExplorePage> {
           const SizedBox(height: 12),
           const _CommunityNote(),
         ],
-      ),
-    );
-  }
-}
-
-class _StorefrontBanner extends StatelessWidget {
-  const _StorefrontBanner({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: _ink,
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: const Color(0xFFD9A45B),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Icon(Icons.casino_rounded, color: _ink, size: 27),
-            ),
-            const SizedBox(width: 14),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'SHOP OF THE WEEK',
-                    style: TextStyle(
-                      color: Color(0xFFC9D8CF),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Cardboard Castle',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    'Trade with a 4.9-star community favorite',
-                    style: TextStyle(color: Color(0xFFD4DCD7), fontSize: 11),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.arrow_forward_rounded, color: Colors.white),
-          ],
-        ),
       ),
     );
   }
