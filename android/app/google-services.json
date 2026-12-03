@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "875157776020",
+    "project_id": "collectigo-629bd",
+    "storage_bucket": "collectigo-629bd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:875157776020:android:4fd28d74457c4b61e33681",
+        "android_client_info": {
+          "package_name": "com.example.collectigo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCDXXKwjdVTtbot3XhCugwzYt9t7dCbDws"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
